@@ -220,7 +220,21 @@ ranking tool" below instead.
 
    `rankedCount` 0 with no `clarification` means the product is offered, but no carrier could be
    ranked. Never say it isn't offered. Report the separate lists from step 3.
-3. **Answer** in this order:
+3. **Answer.** If the result has `displayedInChat: true`, the user sees the whole result as a chart
+   under your reply: the ranking, each carrier's places and limits, the counts, and the separate
+   lists. Don't repeat any of it. Reply in one or two sentences instead:
+   - The product by its full name, and the direct answer to the question. For example: which
+     carrier is least strict, or the named carrier's position with how many are less strict,
+     stricter, or tied.
+   - Then say the chart below has the details.
+   - Add more only if the user asked something the chart doesn't answer, such as why one carrier
+     ranks above another.
+
+   Steps 4 and 5 still apply, but leave the separate lists to the chart. A `clarification` is
+   answered as in step 2. If you called the tool more than once this turn, only the last result is
+   drawn, so answer in full as below.
+
+   Without `displayedInChat: true`, answer in this order:
    - **The product**, by the full name the tool returned, so the user can see what was matched.
    - **The ranking**, least strict first, by full carrier name. Say in one line how it was ranked:
      each carrier is placed on three measures (rules that decline a quote, US states blocked,
@@ -252,6 +266,7 @@ How to read the result:
 
 | Field | Meaning |
 |---|---|
+| `displayedInChat` | The chat draws this result as a chart under your reply. See step 3. |
 | `otherRulesPlace` / `usStatesPlace` / `commoditiesPlace` | The carrier's place on each measure, 1 = fewest. Equal counts share a place. |
 | `lessStrictCount` / `stricterCount` / `tiedWithCount` | How many ranked carriers are less strict than this one, stricter, or tied with it. Counted across every ranked carrier, even when the result shows only one. |
 | `otherBlockingRules` | Rules that decline a quote, not counting the US-state and commodity lists (those have their own measures). |
