@@ -12,7 +12,8 @@ description: >
   or a question about how a carrier sets up a product: its limit or deductible options,
   disclaimers, whether it can be endorsed (and whether endorsements are pro-rated), which
   endorsements change the premium, whether claims are accepted, or its minimum earned premium.
-  Also use when the user asks for the glossary ("do you have a glossary?") or what an insurance
+  Also use when the user asks what a carrier's Guideline says: whether an MVR violation counts as
+  major or minor for a carrier, or another driver rule in that document. Also use when the user asks for the glossary ("do you have a glossary?") or what an insurance
   or trucking term means (appetite, MEP, paper, hotshot, power only, and similar).
 ---
 
@@ -70,7 +71,7 @@ Where the full names come from:
   already return full names for the carrier, the product, and the state, commodity or unit type.
   Use those directly, exactly as written.
 
-## The nine tools
+## The ten tools
 
 | Tool | Returns | Is it an availability statement? |
 |---|---|---|
@@ -82,6 +83,7 @@ Where the full names come from:
 | `check_state_eligibility` | For one state, every carrier/product combination the user can access, sorted into five groups: excluded, referred, mentioned in rule text, not excluded, undetermined. Full names for carrier, product and state. | **Yes**, for combinations. It returns only combinations the user can access. |
 | `check_commodity_eligibility` | Finds the commodity in the catalog from the agency's words. For one match: the same five groups as `check_state_eligibility`. For several matches: only the candidates. For none: close suggestions. | **Yes**, for combinations. It returns only combinations the user can access. |
 | `check_equipment_eligibility` | Equipment: the insured's trucks and trailers, by unit type. With no unit type: every unit type a quote can take, as trucks and trailers, and for each carrier/product combination the unit types it excludes or refers, plus other rules on units to read. With a unit type in the agency's words: the same five groups as `check_state_eligibility`, or candidates, or suggestions. | **Yes**, for combinations. It returns only combinations the user can access. |
+| `search_carrier_guideline` | For one carrier named in the user's own words, and a question: the best-matching passages from that carrier's Guideline, each with its page number, plus the Guideline's name and upload date. If the carrier words don't match exactly one carrier, it returns a clarification instead. | **No.** It says what the carrier's own document says, nothing about what the user can get. |
 | `compare_carrier_strictness` | For one product, and optionally one carrier, both named in the user's own words: the carriers ranked from least to most strict, computed from the rules the quote engine applies, with each carrier's limits. Carriers that can't be ranked come back in separate lists. Full names and codes. If the product or carrier words don't match exactly one entry, it returns a clarification instead of a ranking. | **Yes**, for combinations. It returns only combinations the user can access. |
 
 Call rules:
@@ -92,6 +94,8 @@ Call rules:
 - Call `check_equipment_eligibility` **once per unit type per turn**, and at most once per turn
   with no unit type.
 - Call `compare_carrier_strictness` **once per product per turn**.
+- Call `search_carrier_guideline` **once per carrier per turn**. Put everything you need from that
+  carrier's Guideline into one question.
 - Call `generate_carrier_criteria` **once per turn**, with every combination the question needs in
   that one call. Never one call per combination. A large batch is fine.
 - Call `get_product_configurations` **once per turn**. Pass a filter only when the question names
@@ -106,7 +110,7 @@ Call rules:
 
 ## Pick the path the question needs
 
-Use only the steps the question actually needs. There are nine shapes.
+Use only the steps the question actually needs. There are ten shapes.
 
 1. **Name lookup only.** The user asks what an abbreviation means, or which carriers they can use.
    - Carrier by name, or "which carriers do we have": `list_available_carriers`.
@@ -150,6 +154,13 @@ Use only the steps the question actually needs. There are nine shapes.
    take box trucks?", "can I put a tow truck on Palomar?"). Equipment means the insured's trucks
    and trailers. It never means what they haul: never call `check_commodity_eligibility` for it,
    and never answer it with commodities. Follow "Equipment questions" below.
+
+10. **Guideline question.** The user asks what a carrier's Guideline says: whether a violation is
+    major or minor for that carrier, what counts as a major, or another rule written in it ("is a
+    DUI a major for Clear Blue?", "what does Lloyds' Guideline say about speeding?"). Follow
+    "Guideline questions" below.
+    - How many violations a carrier accepts is an eligibility criterion: path 2. If the question
+      also asks how a violation is classed, use path 10 too.
 
 A question can need more than one path. "What limits does X offer, and do they write in Texas?"
 needs both path 4 and path 6. "What's MEP, and what is it for X?" needs both path 5 and path 4.
@@ -520,9 +531,38 @@ When `get_product_configurations` returns nothing:
 
 When it returns a single entry with a `clarification`, follow "When a tool asks for clarification".
 
+## Guideline questions
+
+A Guideline is a document a carrier, or its carrier group, gives Dynamic. It says how that carrier
+classes MVR violations (major or minor), and other driver rules. `search_carrier_guideline` searches
+the carrier's current version, only the pages for that carrier or for all of its group's carriers.
+
+Steps:
+
+1. Call `search_carrier_guideline` with the carrier as the user named it, and the question in plain
+   words. One carrier per call. For several carriers, one call each.
+2. Answer only from the `passages`. Quote the deciding words when the question is whether something
+   is major or minor.
+3. Name the page for each point ("page 12"), and once the Guideline's `guidelineName` and its
+   `uploadedOn` date.
+4. A passage with `allCarriers` true applies to every carrier in the Guideline. Say so when you use
+   it.
+
+Read the `outcome`:
+
+| `outcome` | What to tell the user |
+|---|---|
+| `FOUND` | Answer from the passages. If they don't answer the question, say the Guideline pages found don't cover it. Never fill the gap from memory or from another carrier. |
+| `NOTHING_MATCHED` | Nothing in that carrier's Guideline matched. Say so. |
+| `NO_GUIDELINE` | The carrier has no confirmed Guideline. Say what the `message` says. |
+| `SEARCH_UNAVAILABLE` | Guideline search isn't available right now. Say so and suggest trying again later. |
+| `STAFF_ONLY` | Say Guideline search is for Dynamic staff only. Nothing else. |
+| `CLARIFY` | Follow "When a tool asks for clarification" with its `clarification`. |
+
 ## When a tool asks for clarification
 
-This section covers `generate_carrier_criteria` and `get_product_configurations`. For
+This section covers `generate_carrier_criteria`, `get_product_configurations` and
+`search_carrier_guideline`. For
 `compare_carrier_strictness`, follow step 2 of "Comparing how strict carriers are" instead.
 
 A `clarification` means that request has no results. Its `about` says whether the carrier or the
