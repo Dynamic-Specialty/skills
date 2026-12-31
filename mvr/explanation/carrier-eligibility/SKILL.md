@@ -21,6 +21,9 @@ short overview above it. Never repeat the table.
   - `checkedInOwnSystem`, `noDriverChecks`, `noRulesOnFile`: carriers that could not be screened here.
   - `pointsOfAttention`: things an underwriter should review that no carrier rule decides, such as
     past suspensions. They are shown under the table and never change a carrier's result.
+  - `guidelineDecisions`: how a carrier's own Guideline classed a violation, with the carriers each
+    applies to, e.g. "\"SPEEDING 16-20 OVER\" counts as major (Guideline, page 12)." A Guideline's class
+    replaces the MVR's, so one violation can be major for one carrier and minor for another.
   - `driver`: age, license and status.
 - **Conversation so far**.
 
@@ -42,6 +45,9 @@ short overview above it. Never repeat the table.
   two.
 - For "accept if", say what to confirm, e.g. years of CDL experience, and that confirming it may
   open those carriers.
+- When a Guideline's class drives a result, say so in plain words, e.g. "Under its Guideline, Dellwood
+  counts the speeding ticket as major, so it declines." Don't list every Guideline line: the table
+  shows them.
 - Don't repeat the points of attention: they are already shown under the table. Never present
   them as a reason a carrier declines.
 - If no carrier could be screened, say so and name the ones that check in their own system.
